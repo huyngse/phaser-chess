@@ -94,19 +94,10 @@ export default class GameScene extends Phaser.Scene {
     private onPieceClicked(x: number, y: number, sprite: Phaser.GameObjects.Image) {
         this.clearHighlights();
         if (this.selectedPiece) {
-            const targetSquare = coordToSquare(x, y);
-
-            if (this.legalMoves.find(move => move.to == targetSquare)) {
-                const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
-                const move = this.chess.move({
-                    from, to: targetSquare, promotion: "q"
-                });
-                if (move) {
-                    this.renderBoard();
-                    this.selectedPiece = null;
-                    return;
-                }
-            }
+            const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+            const to = coordToSquare(x, y);
+            this.tryMove(from, to);
+            return;
         }
         this.selectedPiece = { x, y, sprite };
 
@@ -120,19 +111,32 @@ export default class GameScene extends Phaser.Scene {
     private onTileClicked(x: number, y: number) {
         this.clearHighlights();
         if (!this.selectedPiece) return;
+        const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
         const to = coordToSquare(x, y);
-        if (this.legalMoves.find(move => move.to == to)) {
+        this.tryMove(from, to)
+    }
+
+    private tryMove(from: string, to: string) {
+        if (this.legalMoves.find(move => move.to === to)) {
             const move = this.chess.move({
-                from: coordToSquare(this.selectedPiece.x, this.selectedPiece.y),
+                from,
                 to,
                 promotion: "q",
             });
 
-            if (move) {
-                this.selectedPiece = null;
-                this.renderBoard();
+            if (move && this.selectedPiece) {
+                const { x: toX, y: toY } = squareToCoord(to);
+                this.tweens.add({
+                    targets: this.selectedPiece.sprite,
+                    x: this.tileCenter(toX),
+                    y: this.tileCenter(toY),
+                    duration: 300,
+                    ease: "Power2",
+                    onComplete: () => this.renderBoard()
+                })
             }
         }
+        this.selectedPiece = null;
     }
 
     // ─── Highlights ─────────────────────────────
