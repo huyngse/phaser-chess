@@ -10,6 +10,7 @@ export default class GameScene extends Phaser.Scene {
     private chess!: Chess;
     private selectedPiece: { x: number; y: number; sprite: Phaser.GameObjects.Image } | null = null;
     private highlights: Phaser.GameObjects.Rectangle[] = [];
+    private legalMoves: Move[] = [];
 
     constructor() {
         super("GameScene");
@@ -91,42 +92,46 @@ export default class GameScene extends Phaser.Scene {
     // ─── Interaction ─────────────────────────────
 
     private onPieceClicked(x: number, y: number, sprite: Phaser.GameObjects.Image) {
-
+        this.clearHighlights();
         if (this.selectedPiece) {
             const targetSquare = coordToSquare(x, y);
-            const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
-            const move = this.chess.move({
-                from, to: targetSquare, promotion: "q"
-            });
-            if (move) {
-                this.selectedPiece = null;
-                this.clearHighlights();
-                this.renderBoard();
-                return;
+
+            if (this.legalMoves.find(move => move.to == targetSquare)) {
+                const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+                const move = this.chess.move({
+                    from, to: targetSquare, promotion: "q"
+                });
+                if (move) {
+                    this.renderBoard();
+                    this.selectedPiece = null;
+                    return;
+                }
             }
         }
-        this.clearHighlights();
         this.selectedPiece = { x, y, sprite };
 
         this.highlightSquare(x, y, 0x00ff00);
         const square = coordToSquare(x, y);
         const moves = this.chess.moves({ square, verbose: true });
+        this.legalMoves = moves;
         this.highlightMoves(moves);
     }
 
     private onTileClicked(x: number, y: number) {
+        this.clearHighlights();
         if (!this.selectedPiece) return;
+        const to = coordToSquare(x, y);
+        if (this.legalMoves.find(move => move.to == to)) {
+            const move = this.chess.move({
+                from: coordToSquare(this.selectedPiece.x, this.selectedPiece.y),
+                to,
+                promotion: "q",
+            });
 
-        const move = this.chess.move({
-            from: coordToSquare(this.selectedPiece.x, this.selectedPiece.y),
-            to: coordToSquare(x, y),
-            promotion: "q",
-        });
-
-        if (move) {
-            this.selectedPiece = null;
-            this.clearHighlights();
-            this.renderBoard();
+            if (move) {
+                this.selectedPiece = null;
+                this.renderBoard();
+            }
         }
     }
 

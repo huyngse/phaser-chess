@@ -3,6 +3,20 @@ import Phaser from "phaser";
 import GameScene from "./scenes/GameScene";
 import PreloadScene from "./scenes/PreloadScene";
 
+window.onerror = function(message, source, lineno, colno, _error) {
+  console.error("Crash detected! ", message, "at", source, lineno + ":" + colno);
+  alert("Oops! Something went wrong. The game will reload!");
+  window.location.reload(); 
+  return true;
+};
+
+window.addEventListener('unhandledrejection', function(event) {
+  console.error("Unhandled Promise Rejection", event.reason);
+  alert("Oops! Something went wrong in a promise!");
+  window.location.reload();
+});
+
+
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   width: 800,
