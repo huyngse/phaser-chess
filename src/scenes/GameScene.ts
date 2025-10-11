@@ -4,15 +4,18 @@ import { coordToSquare, squareToCoord } from "../utils/BoardUtils";
 import { BoardRenderer } from "../utils/BoardRenderer";
 import { Highlighter } from "../utils/Highlighter";
 
+type Image = Phaser.GameObjects.Image;
+
 export default class GameScene extends Phaser.Scene {
     private readonly tileSize = 64;
     private readonly colors = [0xf0d9b5, 0xb58863];
     private boardContainer!: Phaser.GameObjects.Container;
     private chess!: Chess;
-    private selectedPiece: { x: number; y: number; sprite: Phaser.GameObjects.Image } | null = null;
+    private selectedPiece: { x: number; y: number; sprite: Image } | null = null;
     private legalMoves: Move[] = [];
     private boardRenderer!: BoardRenderer;
     private highlighter!: Highlighter;
+    private isDragging = false;
 
     constructor() {
         super("GameScene");
@@ -24,6 +27,8 @@ export default class GameScene extends Phaser.Scene {
         this.boardRenderer = new BoardRenderer(this, this.boardContainer, this.tileSize);
         this.highlighter = new Highlighter(this, this.boardContainer, this.tileSize);
         this.renderBoard();
+        this.setUpDrag();
+        this.input.dragDistanceThreshold = 1;
     }
 
     // ─── Initialization ─────────────────────────────
@@ -45,14 +50,67 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // ─── Interaction ─────────────────────────────
+    private setUpDrag() {
+        this.input.on("dragstart", (_pointer: Phaser.Input.Pointer, gameObject: Image) => {
+            console.log("dragstart")
+            this.highlighter.clear();
+            this.isDragging = true;
 
-    private onPieceClicked(x: number, y: number, sprite: Phaser.GameObjects.Image) {
+            const piecePos = this.boardRenderer.getCoordsBySprite(gameObject);
+            if (!piecePos) return;
+
+            const { x, y } = piecePos
+            this.selectedPiece = { x, y, sprite: gameObject }
+            this.legalMoves = this.chess.moves({ square: coordToSquare(x, y), verbose: true });
+            this.highlighter.highlightMoves(this.legalMoves);
+            this.highlighter.highlightSquare(x, y, 0x00ff00);
+        });
+
+        this.input.on("drag", (_pointer: Phaser.Input.Pointer, gameObject: Image, dragX: number, dragY: number) => {
+            gameObject.x = dragX;
+            gameObject.y = dragY;
+        });
+
+        this.input.on("dragend", (_pointer: Phaser.Input.Pointer, gameObject: Image) => {
+            this.isDragging = false;
+            if (!this.selectedPiece) return;
+
+            const toX = Math.floor(gameObject.x / this.tileSize);
+            const toY = Math.floor(gameObject.y / this.tileSize);
+            const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+            const to = coordToSquare(toX, toY);
+
+            const moveSuccessful = this.tryMove(from, to);
+
+            if (!moveSuccessful && this.selectedPiece) {
+                const { x, y, sprite } = this.selectedPiece;
+                this.tweens.add({
+                    targets: sprite,
+                    x: this.tileCenter(x),
+                    y: this.tileCenter(y),
+                    duration: 200,
+                    ease: "Power2"
+                })
+            }
+        })
+    }
+
+    private onPieceClicked(x: number, y: number, sprite: Image) {
+        if (this.isDragging) return;
         this.highlighter.clear();
         if (this.selectedPiece) {
             const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
             const to = coordToSquare(x, y);
-            this.tryMove(from, to);
-            return;
+
+            if (from === to) {
+                this.selectedPiece = null;
+                return;
+            }
+
+            const moveSuccessful = this.tryMove(from, to);
+            if (moveSuccessful) {
+                return;
+            }
         }
         this.selectedPiece = { x, y, sprite };
 
@@ -71,27 +129,31 @@ export default class GameScene extends Phaser.Scene {
         this.tryMove(from, to)
     }
 
-    private tryMove(from: string, to: string) {
-        if (this.legalMoves.find(move => move.to === to)) {
-            const move = this.chess.move({
-                from,
-                to,
-                promotion: "q",
-            });
+    private tryMove(from: string, to: string): boolean {
+        const legal = this.legalMoves.find(move => move.to === to);
+        if (!legal) return false;
 
-            if (move && this.selectedPiece) {
-                const { x: toX, y: toY } = squareToCoord(to);
-                this.tweens.add({
-                    targets: this.selectedPiece.sprite,
-                    x: this.tileCenter(toX),
-                    y: this.tileCenter(toY),
-                    duration: 300,
-                    ease: "Power2",
-                    onComplete: () => this.renderBoard()
-                })
-            }
+        const move = this.chess.move({
+            from,
+            to,
+            promotion: "q",
+        });
+
+        if (move && this.selectedPiece) {
+            const { x: toX, y: toY } = squareToCoord(to);
+            this.tweens.add({
+                targets: this.selectedPiece.sprite,
+                x: this.tileCenter(toX),
+                y: this.tileCenter(toY),
+                duration: 300,
+                ease: "Power2",
+                onComplete: () => this.renderBoard()
+            })
+            this.selectedPiece = null;
+            return true;
         }
         this.selectedPiece = null;
+        return false;
     }
 
     private tileCenter(coord: number) {
