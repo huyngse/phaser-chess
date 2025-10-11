@@ -2,6 +2,7 @@ import "./style.css";
 import Phaser from "phaser";
 import GameScene from "./scenes/GameScene";
 import PreloadScene from "./scenes/PreloadScene";
+import UIScene from "./scenes/UIScene";
 
 window.onerror = function(message, source, lineno, colno, _error) {
   console.error("Crash detected! ", message, "at", source, lineno + ":" + colno);
@@ -33,7 +34,7 @@ const config: Phaser.Types.Core.GameConfig = {
       debug: false,
     },
   },
-  scene: [PreloadScene, GameScene],
+  scene: [PreloadScene, GameScene, UIScene],
 };
 
 new Phaser.Game(config);

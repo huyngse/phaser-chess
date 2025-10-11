@@ -29,6 +29,8 @@ export default class GameScene extends Phaser.Scene {
         this.renderBoard();
         this.setUpDrag();
         this.input.dragDistanceThreshold = 1;
+        this.scene.launch("UIScene");
+        this.scene.bringToTop("UIScene")
     }
 
     // ─── Initialization ─────────────────────────────
@@ -59,7 +61,10 @@ export default class GameScene extends Phaser.Scene {
             const piecePos = this.boardRenderer.getCoordsBySprite(gameObject);
             if (!piecePos) return;
 
-            const { x, y } = piecePos
+            const { x, y } = piecePos;
+
+            this.boardContainer.bringToTop(gameObject);
+
             this.selectedPiece = { x, y, sprite: gameObject }
             this.legalMoves = this.chess.moves({ square: coordToSquare(x, y), verbose: true });
             this.highlighter.highlightMoves(this.legalMoves);
@@ -74,6 +79,7 @@ export default class GameScene extends Phaser.Scene {
         this.input.on("dragend", (_pointer: Phaser.Input.Pointer, gameObject: Image) => {
             this.isDragging = false;
             if (!this.selectedPiece) return;
+            gameObject.setDepth(0);
 
             const toX = Math.floor(gameObject.x / this.tileSize);
             const toY = Math.floor(gameObject.y / this.tileSize);
@@ -140,6 +146,9 @@ export default class GameScene extends Phaser.Scene {
         });
 
         if (move && this.selectedPiece) {
+            if (move.captured) {
+                this.events.emit("piece-captured", move.captured, move.color);
+            }
             const { x: toX, y: toY } = squareToCoord(to);
             this.tweens.add({
                 targets: this.selectedPiece.sprite,
