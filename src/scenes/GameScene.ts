@@ -1,8 +1,10 @@
 import Phaser from "phaser";
-import { Chess, type Move } from "chess.js";
+import { Chess, type Move, type Square } from "chess.js";
 import { coordToSquare, squareToCoord } from "../utils/BoardUtils";
 import { BoardRenderer } from "../utils/BoardRenderer";
 import { Highlighter } from "../utils/Highlighter";
+import { SoundManager } from "../audio/SoundManager";
+import { getBotMove } from "../logic/BotAI";
 
 type Image = Phaser.GameObjects.Image;
 
@@ -16,6 +18,8 @@ export default class GameScene extends Phaser.Scene {
     private boardRenderer!: BoardRenderer;
     private highlighter!: Highlighter;
     private isDragging = false;
+    private soundManager!: SoundManager;
+    private playerTurn: "w" | "b" = "w";
 
     constructor() {
         super("GameScene");
@@ -23,6 +27,8 @@ export default class GameScene extends Phaser.Scene {
 
     create() {
         this.chess = new Chess();
+        this.soundManager = SoundManager.getInstance(this);
+        this.soundManager.create();
         this.createBoardContainer();
         this.boardRenderer = new BoardRenderer(this, this.boardContainer, this.tileSize);
         this.highlighter = new Highlighter(this, this.boardContainer, this.tileSize);
@@ -30,7 +36,7 @@ export default class GameScene extends Phaser.Scene {
         this.setUpDrag();
         this.input.dragDistanceThreshold = 1;
         this.scene.launch("UIScene");
-        this.scene.bringToTop("UIScene")
+        this.scene.bringToTop("UIScene");
     }
 
     // ─── Initialization ─────────────────────────────
@@ -136,7 +142,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     private tryMove(from: string, to: string): boolean {
-        const legal = this.legalMoves.find(move => move.to === to);
+        const legalMoves = this.chess.moves({ verbose: true, square: from as Square });
+        const legal = legalMoves.find(move => move.to === to);
         if (!legal) return false;
 
         const move = this.chess.move({
@@ -148,7 +155,11 @@ export default class GameScene extends Phaser.Scene {
         if (move && this.selectedPiece) {
             if (move.captured) {
                 this.events.emit("piece-captured", move.captured, move.color);
+                this.soundManager.play("chess-capture");
+            } else {
+                this.soundManager.play("chess-move");
             }
+
             const { x: toX, y: toY } = squareToCoord(to);
             this.tweens.add({
                 targets: this.selectedPiece.sprite,
@@ -156,11 +167,35 @@ export default class GameScene extends Phaser.Scene {
                 y: this.tileCenter(toY),
                 duration: 300,
                 ease: "Power2",
-                onComplete: () => this.renderBoard()
-            })
-            this.selectedPiece = null;
+                onComplete: () => {
+                    this.renderBoard();
+                    this.selectedPiece = null;
+
+                    this.playerTurn = this.playerTurn === "w" ? "b" : "w";
+
+                    if (this.playerTurn === "b") {
+                        setTimeout(() => {
+                            const botMove = getBotMove(this.chess);
+                            if (botMove) {
+                                const from = squareToCoord(botMove.from);
+                                const sprite = this.boardRenderer.getPieceSpriteAt(from.x, from.y);
+                                if (sprite) {
+                                    this.selectedPiece = {
+                                        x: from.x,
+                                        y: from.y,
+                                        sprite
+                                    };
+                                }
+                                this.tryMove(botMove.from, botMove.to);
+                            }
+                        }, 400);
+                    }
+                }
+            });
+
             return true;
         }
+
         this.selectedPiece = null;
         return false;
     }

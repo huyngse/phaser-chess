@@ -43,6 +43,7 @@ export class BoardRenderer {
 
                 const key = `${piece.color}-${pieceNames[piece.type]}`;
                 const sprite = this.createPieceSprite(x, y, key);
+                this.pieceSprites[y][x] = sprite;
                 sprite.on("pointerdown", () => onPieceClick(x, y, sprite));
                 this.spriteToCoord.set(sprite, { x, y })
             }
@@ -58,6 +59,10 @@ export class BoardRenderer {
         this.scene.input.setDraggable(sprite);
         this.boardContainer.add(sprite);
         return sprite;
+    }
+
+    getPieceSpriteAt(x: number, y: number) {
+        return this.pieceSprites[y]?.[x] || null;
     }
 
     getCoordsBySprite(sprite: Phaser.GameObjects.Image) {

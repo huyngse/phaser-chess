@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { pieceNames } from "../constants/pieceNames";
+import { pieceValues } from "../constants/pieceValues";
 
 const CAPTURED_PIECE_SIZE = 28;
 const CAPTURED_PIECE_SPACING = 30;
@@ -11,15 +12,6 @@ const EVAL_BAR_WIDTH = 15;
 const EVAL_BAR_HEIGHT = 512;
 const EVAL_BAR_OFFSET_X = -270;
 const EVAL_BAR_OUTLINE_WIDTH = 2;
-
-const pieceValues: Record<string, number> = {
-    p: 1,
-    n: 3,
-    b: 3,
-    r: 5,
-    q: 9,
-    k: 0,
-}
 
 export default class UIScene extends Phaser.Scene {
     private capturedWhiteContainer!: Phaser.GameObjects.Container;
@@ -95,17 +87,18 @@ export default class UIScene extends Phaser.Scene {
     }
 
     private updateEvalBar() {
-        const total = this.whiteMaterialPoint + this.blackMaterialPoint;
+        const diff = this.blackMaterialPoint - this.whiteMaterialPoint;
+        const MAX_DIFF = 39;
 
-        const targetHeight = total === 0
-            ? EVAL_BAR_HEIGHT / 2
-            : EVAL_BAR_HEIGHT * (this.whiteMaterialPoint / total);
+        const normalized = Phaser.Math.Clamp(diff / MAX_DIFF, -1, 1);
+
+        const fillHeight = (EVAL_BAR_HEIGHT / 2) - (EVAL_BAR_HEIGHT / 2) * normalized;
 
         this.tweens.killTweensOf(this.evalBarFill);
 
         this.tweens.add({
             targets: this.evalBarFill,
-            displayHeight: targetHeight,
+            displayHeight: fillHeight,
             duration: 500,
             ease: "Sine.easeInOut"
         })

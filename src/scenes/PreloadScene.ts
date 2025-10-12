@@ -18,6 +18,8 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image("w-pawn", "/assets/images/chess/white/pawn.png");
         this.load.image("w-queen", "/assets/images/chess/white/queen.png");
         this.load.image("w-rook", "/assets/images/chess/white/rook.png");
+        this.load.audio("chess-move", "/assets/audio/chess-move.wav");
+        this.load.audio("chess-capture", "/assets/audio/chess-capture.wav");
     }
 
     create() {
