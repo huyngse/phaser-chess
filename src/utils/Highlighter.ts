@@ -1,6 +1,7 @@
 import type { Move } from "chess.js";
 import Phaser from "phaser";
 import { squareToCoord } from "./BoardUtils";
+import { ChessConfig as config } from "../config/chessConfig";
 
 export class Highlighter {
     private highlights: Phaser.GameObjects.Rectangle[] = [];
@@ -27,7 +28,7 @@ export class Highlighter {
     highlightMoves(moves: Move[]) {
         for (const move of moves) {
             const { x, y } = squareToCoord(move.to);
-            this.highlightSquare(x, y, 0xff0000);
+            this.highlightSquare(x, y, config.ui.moveIndicatorColor);
         }
     }
 

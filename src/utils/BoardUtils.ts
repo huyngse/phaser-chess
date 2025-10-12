@@ -1,5 +1,5 @@
 import type { Square } from "chess.js";
-
+import { ChessConfig as config } from "../config/chessConfig";
 /**
  * Converts board coordinates (x, y) into a chess square string.
  *
@@ -31,4 +31,18 @@ export function squareToCoord(square: string) {
     const x = files.indexOf(square[0]);
     const y = ranks.indexOf(square[1]);
     return { x, y };
+}
+
+/**
+ * Calculates the center position (in pixels) of a tile on the chess board.
+ *
+ * @param coord - The file (x) or rank (y) index of the tile (0–7).
+ * @returns The pixel position of the tile's center along that axis.
+ *
+ * @example
+ * getTileCenterPos(0); // returns the center of the first file/rank
+ * getTileCenterPos(4); // returns the center of the 5th file/rank
+ */
+export function getTileCenterPos(coord: number) {
+    return coord * config.board.tileSize + config.board.tileSize / 2;
 }

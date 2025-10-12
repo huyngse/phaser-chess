@@ -18,6 +18,20 @@ function evaluateBoard(game: Chess) {
     return score;
 }
 
+// function miniMax(game: Chess, depth: number, isMaximizing: boolean): number {
+//     if (depth === 0 || game.isGameOver()) {
+//         return evaluateBoard(game);
+//     }
+
+//     const moves = game.moves({verbose: true});
+//     if (isMaximizing) {
+//         let maxEval = -Infinity;
+        
+//     } else {
+
+//     }
+// }
+
 export function getBotMove(game: Chess) {
     const moves = game.moves({ verbose: true });
     let bestScore = -Infinity;
