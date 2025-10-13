@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import { squareToCoord } from "./BoardUtils";
 import { ChessConfig as config } from "../config/chessConfig";
 
-export class Highlighter {
+export default class Highlighter {
     private highlights: Phaser.GameObjects.Rectangle[] = [];
     constructor(
         private scene: Phaser.Scene,

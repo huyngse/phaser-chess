@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ChessConfig as config } from "../config/chessConfig";
+import { soundConfig } from "../audio/soundConfig";
 
 export default class PreloadScene extends Phaser.Scene {
     constructor() {
@@ -21,8 +22,10 @@ export default class PreloadScene extends Phaser.Scene {
         this.load.image(white.pawn, "/assets/images/chess/white/pawn.png");
         this.load.image(white.queen, "/assets/images/chess/white/queen.png");
         this.load.image(white.rook, "/assets/images/chess/white/rook.png");
-        this.load.audio("chess-move", "/assets/audio/chess-move.wav");
-        this.load.audio("chess-capture", "/assets/audio/chess-capture.wav");
+
+        const soundKeys = soundConfig.soundKeys;
+        this.load.audio(soundKeys.move, "/assets/audio/chess-move.wav");
+        this.load.audio(soundKeys.capture, "/assets/audio/chess-capture.wav");
     }
 
     create() {

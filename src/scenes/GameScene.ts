@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { Chess } from "chess.js";
-import { BoardRenderer } from "../utils/BoardRenderer";
-import { SoundManager } from "../audio/SoundManager";
+import BoardRenderer from "../utils/BoardRenderer";
+import SoundManager from "../audio/SoundManager";
 import PieceInputManager from "../logic/PieceInputManager";
 
 export default class GameScene extends Phaser.Scene {

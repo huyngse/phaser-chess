@@ -1,6 +1,7 @@
 import Phaser from "phaser";
+import { soundConfig } from "./soundConfig";
 
-export class SoundManager {
+export default class SoundManager {
     private static instance: SoundManager;
     private scene: Phaser.Scene;
     private soundPools: Map<string, Phaser.Sound.BaseSound[]> = new Map();
@@ -20,8 +21,9 @@ export class SoundManager {
     }
 
     create() {
-        this.createSoundPool("chess-move");
-        this.createSoundPool("chess-capture");
+        const soundKeys = soundConfig.soundKeys;
+        this.createSoundPool(soundKeys.move);
+        this.createSoundPool(soundKeys.capture);
     }
 
     private createSoundPool(key: string) {

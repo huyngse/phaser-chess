@@ -4,7 +4,7 @@ import type { Chess } from "chess.js";
 import { ChessConfig as config } from "../config/chessConfig";
 import { getTileCenterPos } from "./BoardUtils";
 
-export class BoardRenderer {
+export default class BoardRenderer {
     private pieceSprites: (Phaser.GameObjects.Image | null)[][] = [];
     private spriteToCoord = new Map<Phaser.GameObjects.Image, { x: number, y: number }>();
     private colors = [config.board.lightColor, config.board.darkColor];

@@ -1,11 +1,12 @@
 import type { Chess, Move, Square } from "chess.js";
 import Phaser from "phaser";
-import type { BoardRenderer } from "../utils/BoardRenderer";
-import { Highlighter } from "../utils/Highlighter";
-import type { SoundManager } from "../audio/SoundManager";
+import BoardRenderer from "../utils/BoardRenderer";
+import Highlighter from "../utils/Highlighter";
+import SoundManager from "../audio/SoundManager";
 import { coordToSquare, getTileCenterPos, squareToCoord } from "../utils/BoardUtils";
 import { ChessConfig as config } from "../config/chessConfig";
-import { getBotMove } from "./BotAI";
+import { soundConfig } from "../audio/soundConfig";
+import { BotController } from "./BotController";
 
 type Image = Phaser.GameObjects.Image;
 
@@ -14,6 +15,7 @@ export default class PieceInputManager {
     private legalMoves: Move[] = [];
     private isDragging = false;
     private highlighter: Highlighter;
+    private botController: BotController;
 
     constructor(
         private scene: Phaser.Scene,
@@ -23,6 +25,7 @@ export default class PieceInputManager {
         private onMoveComplete: () => void
     ) {
         this.highlighter = new Highlighter(this.scene, this.boardRenderer.getContainter(), config.board.tileSize);
+        this.botController = new BotController(chess);
         this.setUpDrag();
     }
 
@@ -139,9 +142,9 @@ export default class PieceInputManager {
     private handleMoveEffects(move: Move) {
         if (move.captured) {
             this.scene.events.emit("piece-captured", move.captured, move.color);
-            this.soundManager.play("chess-capture");
+            this.soundManager.play(soundConfig.soundKeys.capture);
         } else {
-            this.soundManager.play("chess-move");
+            this.soundManager.play(soundConfig.soundKeys.move);
         }
     }
 
@@ -158,7 +161,7 @@ export default class PieceInputManager {
     }
 
     public makeBotMove() {
-        const botMove = getBotMove(this.chess);
+        const botMove = this.botController.getBestMove();
         if (!botMove) return;
 
         const from = squareToCoord(botMove.from);
