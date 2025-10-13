@@ -1,4 +1,4 @@
-import type { Chess } from "chess.js";
+import type { Chess, Square } from "chess.js";
 import { pieceValues } from "../constants/pieceValues";
 
 function evaluateBoard(game: Chess) {
@@ -26,16 +26,16 @@ function evaluateBoard(game: Chess) {
 //     const moves = game.moves({verbose: true});
 //     if (isMaximizing) {
 //         let maxEval = -Infinity;
-        
+
 //     } else {
 
 //     }
 // }
 
-export function getBotMove(game: Chess) {
+export function getBotMove(game: Chess){
     const moves = game.moves({ verbose: true });
     let bestScore = -Infinity;
-    let moveChoice: { from: string, to: string } | null = null;
+    let moveChoice: { from: Square, to: Square } | null = null;
     for (let move of moves) {
         game.move(move);
         const score = evaluateBoard(game);

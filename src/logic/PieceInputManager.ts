@@ -1,0 +1,172 @@
+import type { Chess, Move, Square } from "chess.js";
+import Phaser from "phaser";
+import type { BoardRenderer } from "../utils/BoardRenderer";
+import { Highlighter } from "../utils/Highlighter";
+import type { SoundManager } from "../audio/SoundManager";
+import { coordToSquare, getTileCenterPos, squareToCoord } from "../utils/BoardUtils";
+import { ChessConfig as config } from "../config/chessConfig";
+import { getBotMove } from "./BotAI";
+
+type Image = Phaser.GameObjects.Image;
+
+export default class PieceInputManager {
+    private selectedPiece: { x: number, y: number, sprite: Image } | null = null;
+    private legalMoves: Move[] = [];
+    private isDragging = false;
+    private highlighter: Highlighter;
+
+    constructor(
+        private scene: Phaser.Scene,
+        private chess: Chess,
+        private boardRenderer: BoardRenderer,
+        private soundManager: SoundManager,
+        private onMoveComplete: () => void
+    ) {
+        this.highlighter = new Highlighter(this.scene, this.boardRenderer.getContainter(), config.board.tileSize);
+        this.setUpDrag();
+    }
+
+    public onPieceClicked(x: number, y: number, sprite: Image) {
+        if (this.isDragging) return;
+
+        this.highlighter.clear();
+
+        if (this.selectedPiece) {
+            const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+            const to = coordToSquare(x, y);
+
+            if (from === to) {
+                this.selectedPiece = null;
+                return;
+            }
+
+            const moveSuccessful = this.tryMove(from, to);
+            if (moveSuccessful) return;
+        }
+
+        this.selectedPiece = { x, y, sprite };
+        this.highlighter.highlightSquare(x, y, config.ui.highlightColor);
+        const moves = this.chess.moves({ square: coordToSquare(x, y), verbose: true });
+        this.legalMoves = moves;
+        this.highlighter.highlightMoves(moves);
+    }
+
+    public onTileClicked(x: number, y: number) {
+        this.highlighter.clear();
+        if (!this.selectedPiece) return;
+
+        const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+        const to = coordToSquare(x, y);
+        this.tryMove(from, to);
+    }
+
+    private setUpDrag() {
+        this.scene.input.on("dragstart", (_pointer: Phaser.Input.Pointer, sprite: Image) => {
+            this.startDrag(sprite);
+        });
+
+        this.scene.input.on("drag", (_pointer: Phaser.Input.Pointer, sprite: Image, dragX: number, dragY: number) => {
+            sprite.x = dragX;
+            sprite.y = dragY;
+        });
+
+        this.scene.input.on("dragend", (_pointer: Phaser.Input.Pointer, sprite: Image) => {
+            this.endDrag(sprite);
+        })
+    }
+
+    private startDrag(sprite: Image) {
+        this.highlighter.clear();
+        this.isDragging = true;
+
+        const piecePos = this.boardRenderer.getCoordsBySprite(sprite);
+        if (!piecePos) return;
+
+        this.boardRenderer.getContainter().bringToTop(sprite);
+
+        const { x, y } = piecePos;
+        this.selectedPiece = { x, y, sprite };
+
+        this.legalMoves = this.chess.moves({ square: coordToSquare(x, y), verbose: true });
+        this.highlighter.highlightMoves(this.legalMoves);
+        this.highlighter.highlightSquare(x, y, config.ui.highlightColor);
+    }
+
+    private endDrag(sprite: Image) {
+        this.isDragging = false;
+        if (!this.selectedPiece) return;
+
+        sprite.setDepth(0);
+
+        const toX = Math.floor(sprite.x / config.board.tileSize);
+        const toY = Math.floor(sprite.y / config.board.tileSize);
+        const to = coordToSquare(toX, toY);
+        const from = coordToSquare(this.selectedPiece.x, this.selectedPiece.y);
+
+        const moveSuccessful = this.tryMove(from, to);
+        if (!moveSuccessful && this.selectedPiece) {
+            const { x, y, sprite } = this.selectedPiece;
+            this.scene.tweens.add({
+                targets: sprite,
+                x: getTileCenterPos(x),
+                y: getTileCenterPos(y),
+                duration: 200,
+                ease: "Power2"
+            })
+        }
+    }
+
+    private tryMove(from: Square, to: Square) {
+        const legalMoves = this.chess.moves({ verbose: true, square: from });
+        const legal = legalMoves.find(move => move.to === to);
+        if (!legal) return false;
+
+        const move = this.chess.move({ from, to, promotion: "q" });
+        if (!move || !this.selectedPiece) {
+            this.selectedPiece == null;
+            return false;
+        }
+
+        this.handleMoveEffects(move);
+        this.animatePieceMove(to, () => {
+            this.selectedPiece = null;
+            this.onMoveComplete();
+        })
+
+        return true;
+    }
+
+    private handleMoveEffects(move: Move) {
+        if (move.captured) {
+            this.scene.events.emit("piece-captured", move.captured, move.color);
+            this.soundManager.play("chess-capture");
+        } else {
+            this.soundManager.play("chess-move");
+        }
+    }
+
+    private animatePieceMove(to: Square, onComplete: () => void) {
+        const { x, y } = squareToCoord(to);
+        this.scene.tweens.add({
+            targets: this.selectedPiece!.sprite,
+            x: getTileCenterPos(x),
+            y: getTileCenterPos(y),
+            duration: 300,
+            ease: "Power2",
+            onComplete
+        })
+    }
+
+    public makeBotMove() {
+        const botMove = getBotMove(this.chess);
+        if (!botMove) return;
+
+        const from = squareToCoord(botMove.from);
+        const sprite = this.boardRenderer.getPieceSpriteAt(from.x, from.y);
+        if (sprite) {
+            this.selectedPiece = { x: from.x, y: from.y, sprite };
+        }
+
+        this.tryMove(botMove.from, botMove.to);
+    }
+}

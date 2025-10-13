@@ -8,11 +8,13 @@ export class BoardRenderer {
     private pieceSprites: (Phaser.GameObjects.Image | null)[][] = [];
     private spriteToCoord = new Map<Phaser.GameObjects.Image, { x: number, y: number }>();
     private colors = [config.board.lightColor, config.board.darkColor];
+    private boardContainer!: Phaser.GameObjects.Container;
 
     constructor(
         private scene: Phaser.Scene,
-        private boardContainer: Phaser.GameObjects.Container,
-    ) { }
+    ) {
+        this.createBoardContainer();
+     }
 
     drawTiles(onTileClick: (x: number, y: number) => void) {
         for (let y = 0; y < 8; y++) {
@@ -68,5 +70,21 @@ export class BoardRenderer {
 
     getCoordsBySprite(sprite: Phaser.GameObjects.Image) {
         return this.spriteToCoord.get(sprite) || null;
+    }
+
+    clear() {
+        this.boardContainer.removeAll(true);
+    }
+
+    getContainter() {
+        return this.boardContainer;
+    }
+
+    private createBoardContainer() {
+        const boardSize = 8 * config.board.tileSize;
+        this.boardContainer = this.scene.add.container(
+            this.scene.cameras.main.centerX - boardSize / 2,
+            this.scene.cameras.main.centerY - boardSize / 2
+        );
     }
 }
