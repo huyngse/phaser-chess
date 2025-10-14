@@ -26,8 +26,8 @@ export class BotController {
                 if (piece) {
                     const { x, y } = squareToCoord(piece.square)
                     score += piece.color === "w"
-                        ? pieceValues[piece.type] + pieceSquareTable[piece.type][y][x] * 0.5
-                        : -pieceValues[piece.type] - pieceSquareTable[piece.type][7 - y][7 - x] * 0.5;
+                        ? pieceValues[piece.type] * 2 + pieceSquareTable[piece.type][y][x] * 0.5
+                        : -pieceValues[piece.type] * 2 - pieceSquareTable[piece.type][7 - y][7 - x] * 0.5;
                 }
             }
         }
@@ -96,10 +96,12 @@ export class BotController {
                 return { from: move.from, to: move.to };
             }
             const score = this.minimax(depth - 1, !isWhite, -Infinity, Infinity);
+            const randomFactor = 0.1;
             const botScore = isWhite ? score : -score;
+            const botScoreWithRandom = botScore + (Math.random() - 0.5) * randomFactor;
             this.game.undo();
-            if (botScore > bestScore) {
-                bestScore = botScore;
+            if (botScoreWithRandom > bestScore) {
+                bestScore = botScoreWithRandom;
                 moveChoice = {
                     from: move.from,
                     to: move.to,

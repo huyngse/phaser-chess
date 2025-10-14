@@ -6,7 +6,6 @@ import SoundManager from "../audio/SoundManager";
 import { coordToSquare, getTileCenterPos, squareToCoord } from "../utils/BoardUtils";
 import { ChessConfig as config } from "../config/chessConfig";
 import { soundConfig } from "../audio/soundConfig";
-import { BotController } from "./BotController";
 
 type Image = Phaser.GameObjects.Image;
 
@@ -15,7 +14,7 @@ export default class PieceInputManager {
     private legalMoves: Move[] = [];
     private isDragging = false;
     private highlighter: Highlighter;
-    private botController: BotController;
+    private botWorker: Worker;
 
     constructor(
         private scene: Phaser.Scene,
@@ -25,8 +24,12 @@ export default class PieceInputManager {
         private onMoveComplete: () => void
     ) {
         this.highlighter = new Highlighter(this.scene, this.boardRenderer.getContainter(), config.board.tileSize);
-        this.botController = new BotController(chess);
         this.setUpDrag();
+        this.botWorker = new Worker(new URL("./BotWorker.ts", import.meta.url), { type: "module" });
+        this.botWorker.onmessage = (e: MessageEvent) => {
+            const botMove = e.data;
+            this.handleBotMove(botMove);
+        }
     }
 
     public onPieceClicked(x: number, y: number, sprite: Image) {
@@ -160,16 +163,18 @@ export default class PieceInputManager {
         })
     }
 
-    public makeBotMove() {
-        const botMove = this.botController.getBestMove();
-        if (!botMove) return;
+    public makeBotMove(depth = 2) {
+        this.botWorker.postMessage({ fen: this.chess.fen(), depth })
+    }
 
-        const from = squareToCoord(botMove.from);
-        const sprite = this.boardRenderer.getPieceSpriteAt(from.x, from.y);
+    private handleBotMove(move: { from: Square, to: Square } | null) {
+        if (!move) return;
+
+        const fromCoord = squareToCoord(move.from);
+        const sprite = this.boardRenderer.getPieceSpriteAt(fromCoord.x, fromCoord.y);
         if (sprite) {
-            this.selectedPiece = { x: from.x, y: from.y, sprite };
+            this.selectedPiece = { x: fromCoord.x, y: fromCoord.y, sprite };
         }
-
-        this.tryMove(botMove.from, botMove.to);
+        this.tryMove(move.from, move.to);
     }
 }
