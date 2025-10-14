@@ -43,8 +43,18 @@ export default class GameScene extends Phaser.Scene {
         this.renderBoard();
         this.playerTurn = this.playerTurn === "w" ? "b" : "w";
 
+        if (this.chess.isGameOver()) {
+            let winner: "w" | "b" | "draw" = "draw";
+            if (this.chess.isCheckmate()) {
+                winner = this.chess.turn() == "w" ? "b" : "w";
+            }
+
+            this.scene.launch("GameOverScene", { winner });
+            this.scene.bringToTop("GameOverScene");
+        }
+
         if (this.playerTurn === "b") {
-            setTimeout(() => this.pieceInputManager.makeBotMove(), 400);
+            setTimeout(() => this.pieceInputManager.makeBotMove(), 10);
         }
     }
 }

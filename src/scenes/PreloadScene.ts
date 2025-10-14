@@ -26,9 +26,10 @@ export default class PreloadScene extends Phaser.Scene {
         const soundKeys = soundConfig.soundKeys;
         this.load.audio(soundKeys.move, "/assets/audio/chess-move.wav");
         this.load.audio(soundKeys.capture, "/assets/audio/chess-capture.wav");
+        this.load.audio(soundKeys.gameOver, "/assets/audio/game-over.wav");
     }
 
     create() {
-        this.scene.start("GameScene")
+        this.scene.start("GameScene");
     }
 }

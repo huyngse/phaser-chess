@@ -24,6 +24,7 @@ export default class SoundManager {
         const soundKeys = soundConfig.soundKeys;
         this.createSoundPool(soundKeys.move);
         this.createSoundPool(soundKeys.capture);
+        this.createSoundPool(soundKeys.gameOver);
     }
 
     private createSoundPool(key: string) {
