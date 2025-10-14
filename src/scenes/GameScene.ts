@@ -54,7 +54,7 @@ export default class GameScene extends Phaser.Scene {
         }
 
         if (this.playerTurn === "b") {
-            setTimeout(() => this.pieceInputManager.makeBotMove(), 10);
+            setTimeout(() => this.pieceInputManager.makeBotMove(), 100);
         }
     }
 }

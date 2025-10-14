@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import SoundManager from "../audio/SoundManager";
 import { soundConfig } from "../audio/soundConfig";
 export default class GameOverScene extends Phaser.Scene {
-    private winnterText!: Phaser.GameObjects.Text;
+    // private winnterText!: Phaser.GameObjects.Text;
     private restartButton!: Phaser.GameObjects.Text;
     private soundManager!: SoundManager;
 
@@ -32,7 +32,7 @@ export default class GameOverScene extends Phaser.Scene {
             message = "Black Wins";
         }
 
-        this.winnterText = this.add.text(width / 2, height / 2 - 80, message, {
+        this.add.text(width / 2, height / 2 - 80, message, {
             fontSize: "48px",
             color: "#ffffff"
         }).setOrigin(0.5);
