@@ -1,14 +1,22 @@
 import type { Chess, Move, Square } from "chess.js";
 import { pieceValues } from "../constants/pieceValues";
-import { pieceSquareTable } from "../constants/pieceSquareTable";
+import { type PieceSquareTables } from "../constants/pieceSquareTable";
 import { squareToCoord } from "../utils/BoardUtils";
+
+export interface BotConfig {
+    pieceSquareTable: PieceSquareTables;
+    followTables: number;
+    followEvaluation: number;
+}
 
 export class BotController {
     private evalCount = 0;
-    private transpositionTable = new Map<string, number>()
+    private transpositionTable = new Map<string, number>();
+    private recentPositions: string[] = [];
 
     constructor(
-        private game: Chess
+        private game: Chess,
+        private config: BotConfig
     ) { }
 
     private evaluateBoard(): number {
@@ -26,8 +34,8 @@ export class BotController {
                 if (piece) {
                     const { x, y } = squareToCoord(piece.square)
                     score += piece.color === "w"
-                        ? pieceValues[piece.type] * 2 + pieceSquareTable[piece.type][y][x] * 0.5
-                        : -pieceValues[piece.type] * 2 - pieceSquareTable[piece.type][7 - y][7 - x] * 0.5;
+                        ? pieceValues[piece.type] * this.config.followEvaluation + this.config.pieceSquareTable[piece.type][y][x] * this.config.followTables
+                        : -pieceValues[piece.type] * this.config.followEvaluation - this.config.pieceSquareTable[piece.type][7 - y][7 - x] * this.config.followTables;
                 }
             }
         }
@@ -89,16 +97,28 @@ export class BotController {
         const isWhite = this.game.turn() === "w";
         let moveChoice: { from: Square; to: Square } | null = null;
 
+        const currentFen = this.game.fen();
+
         for (const move of moves) {
             this.game.move(move);
+            
+            const newFen = this.game.fen();
+
             if (this.game.isCheckmate()) {
+                this.recordPosition(currentFen);
                 this.game.undo();
                 return { from: move.from, to: move.to };
             }
-            const score = this.minimax(depth - 1, !isWhite, -Infinity, Infinity);
+            let score = this.minimax(depth - 1, !isWhite, -Infinity, Infinity);
+
+            if (this.recentPositions.includes(newFen)) {
+                score -= 5;
+            }
+
             const randomFactor = 0.1;
             const botScore = isWhite ? score : -score;
             const botScoreWithRandom = botScore + (Math.random() - 0.5) * randomFactor;
+            this.recordPosition(currentFen);
             this.game.undo();
             if (botScoreWithRandom > bestScore) {
                 bestScore = botScoreWithRandom;
@@ -108,8 +128,14 @@ export class BotController {
                 };
             }
         }
-        console.log(this.evalCount);
         return moveChoice;
+    }
+
+    private recordPosition(fen: string) {
+        this.recentPositions.push(fen);
+        if (this.recentPositions.length > 4) { 
+            this.recentPositions.shift();
+        }
     }
 
     private scoreMove(move: Move) {

@@ -6,6 +6,7 @@ export default class SoundManager {
     private scene: Phaser.Scene;
     private soundPools: Map<string, Phaser.Sound.BaseSound[]> = new Map();
     private maxInstances: number = 5;
+    private isMuted = true;
 
     private constructor(scene: Phaser.Scene) {
         this.scene = scene;
@@ -42,6 +43,7 @@ export default class SoundManager {
     }
 
     play(key: string) {
+        if (this.isMuted) return;
         const pool = this.soundPools.get(key);
         if (!pool) return;
 
